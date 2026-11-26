@@ -1,0 +1,78 @@
+﻿# Configure APP_JWT_SECRET avant de dÃ©marrer le backend : clÃ© alÃ©atoire Base64 d'au moins 32 octets.
+# PowerShell : $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $bytes=New-Object byte[] 32; $rng.GetBytes($bytes); $env:APP_JWT_SECRET=[Convert]::ToBase64String($bytes); $rng.Dispose()
+@baseUrl = http://localhost:8089
+# Changez l'email et le username avant de rejouer l'inscription si ce compte existe dÃ©jÃ .
+@email = architecte.jwt@example.com
+@password = REMPLACER_PAR_UN_MOT_DE_PASSE_DE_TEST
+@username = architecte.jwt
+@entrepriseId = 1
+
+### Lister les entreprises pour le formulaire d'inscription (public)
+GET {{baseUrl}}/api/entreprises/public
+Accept: application/json
+
+### Inscription en crÃ©ant une entreprise (crÃ©e un CEO et renvoie un token)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "firstName": "Alex",
+  "lastName": "Architecte",
+  "telephone": "+216 20 000 000",
+  "modeInscription": "CREER_ENTREPRISE",
+  "nomEntreprise": "Organisation JWT Test",
+  "secteurActivitee": "INFORMATIQUE"
+}
+
+### Connexion par email (enregistrer la rÃ©ponse sous la requÃªte nommÃ©e login)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Profil courant avec le JWT retournÃ© par login
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Endpoint protÃ©gÃ© sans token : doit renvoyer 401 en JSON
+GET {{baseUrl}}/api/auth/me
+Accept: application/json
+
+### Inscription en rejoignant une entreprise existante (copier un id de /api/entreprises/public)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "membre.jwt",
+  "email": "membre.jwt@example.com",
+  "password": "{{password}}",
+  "firstName": "Membre",
+  "lastName": "Test",
+  "telephone": "",
+  "modeInscription": "REJOINDRE_ENTREPRISE",
+  "entrepriseId": {{entrepriseId}},
+  "typeProfil": "EMPLOYEE"
+}
+
+### Validation : mot de passe trop court (doit renvoyer 400 avec errors.password)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "invalid.jwt",
+  "email": "invalid.jwt@example.com",
+  "password": "court",
+  "firstName": "Invalide",
+  "lastName": "Test",
+  "modeInscription": "CREER_ENTREPRISE",
+  "nomEntreprise": "Entreprise invalide",
+  "secteurActivitee": "AUTRE"
+}

@@ -1,0 +1,27 @@
+﻿# Dépendances et fichiers générés
+**/node_modules/
+**/target/
+**/build/
+
+# Variables d'environnement et secrets
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
+
+# Fichiers temporaires et logs
+*.log
+.DS_Store
+Thumbs.db
+hs_err_pid*
+replay_pid*
+
+# Fichiers compilés Java
+*.class
+
+# IDE
+**/.idea/
+**/.vscode/
+
+# Ancienne copie compilée du backend
+/backend_workflow/demo/bin/
