@@ -1,10 +1,12 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {Icon} from "../components/Icon";
 import {chefApi,getSession} from "../api";
 import {useFetch,Loader,ErrorState,EmptyState} from "../hooks";
 import {formatDate,statusClass,riskClass,avatarStyle,initials} from "../utils";
 import {projectStatusLabel,riskLabel,taskStatusLabel,taskPriorityLabel,leaveStatusLabel,reportStatusLabel,presenceStatusLabel} from "../labels";
+import {subscribeRealtime} from "../realtime";
+import Messages from "./Messages";
 
 function Avatar({name,size=32}){return <span className="avatar" style={{"--size":`${size}px`,...avatarStyle(name)}}>{initials(name)}</span>}
 function useToast(){const [toast,setToast]=useState(null);function push(message,type="success"){setToast({message,type});window.setTimeout(()=>setToast(null),2600)}return {toast,push}}
@@ -23,10 +25,13 @@ export function ChefDashboard(){
 export function ChefTeam(){
  const data=useFetch(()=>chefApi.team(),[]);
  const [q,setQ]=useState("");
+ useEffect(()=>subscribeRealtime(frame=>{
+  if(frame.type==="PRESENCE_UPDATE"||frame.type==="NOTIFICATION_NEW") data.reload();
+ }),[]);
  if(data.loading)return <Loader/>;
  if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
  const all=data.data||[], rows=all.filter(m=>`${m.name||""} ${m.email||""}`.toLowerCase().includes(q.toLowerCase()));
- return <><div className="toolbar"><div className="field"><div className="input-icon"><Icon name="search"/><input className="input search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un membre..."/></div></div></div><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Nom</th><th>Poste</th><th>Charge</th><th>Projets</th><th>Statut</th></tr></thead><tbody>{rows.map(m=><tr key={m.id}><td className="cell-main"><div className="person"><Avatar name={m.name}/><div><strong>{m.name}</strong><small>{m.email}</small></div></div></td><td>{m.profile||"—"}</td><td>{m.charge||0}%</td><td>{m.projectCount||0}</td><td>{m.status}</td></tr>)}</tbody></table></div>{rows.length===0&&<EmptyState message="Aucun membre"/>}</div></>;
+ return <><div className="toolbar"><div className="field"><div className="input-icon"><Icon name="search"/><input className="input search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un membre..."/></div></div></div><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Nom</th><th>Poste</th><th>Charge</th><th>Projets</th><th>Statut</th></tr></thead><tbody>{rows.map(m=><tr key={m.id}><td className="cell-main"><div className="person"><Avatar name={m.name}/><div><strong>{m.name}</strong><small>{m.email}</small></div></div></td><td>{m.profile||"—"}</td><td>{m.charge||0}%</td><td>{m.projectCount||0}</td><td><span className={statusClass(m.status)}>{m.status}</span></td></tr>)}</tbody></table></div>{rows.length===0&&<EmptyState message="Aucun membre"/>}</div></>;
 }
 
 export function ChefProjects(){
@@ -70,10 +75,13 @@ export function ChefTasks(){
 export function ChefAttendance(){
  const data=useFetch(()=>chefApi.presences(),[]);
  const [q,setQ]=useState("");
+ useEffect(()=>subscribeRealtime(frame=>{
+  if(frame.type==="PRESENCE_UPDATE") data.reload();
+ }),[]);
  if(data.loading)return <Loader/>;
  if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
  const rows=(data.data||[]).filter(r=>r.employeeName?.toLowerCase().includes(q.toLowerCase()));
- return <><div className="toolbar"><div className="field"><div className="input-icon"><Icon name="search"/><input className="input search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un employé..."/></div></div></div><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Employé</th><th>Date</th><th>Heure</th><th>Statut</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td><div className="person"><Avatar name={r.employeeName}/><strong>{r.employeeName}</strong></div></td><td>{r.date?formatDate(r.date):"—"}</td><td>{r.time||"—"}</td><td>{presenceStatusLabel(r.status)}</td></tr>)}</tbody></table></div></div></>;
+ return <><div className="toolbar"><div className="field"><div className="input-icon"><Icon name="search"/><input className="input search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un employé..."/></div></div></div><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Employé</th><th>Date</th><th>Heure</th><th>Statut</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td><div className="person"><Avatar name={r.employeeName}/><strong>{r.employeeName}</strong></div></td><td>{r.date?formatDate(r.date):"—"}</td><td>{r.time||"—"}</td><td><span className={statusClass(presenceStatusLabel(r.status))}>{presenceStatusLabel(r.status)}</span></td></tr>)}</tbody></table></div></div></>;
 }
 
 export function ChefLeave(){
@@ -109,22 +117,18 @@ export function ChefMeetings(){
 }
 
 export function ChefMessages(){
- const data=useFetch(()=>chefApi.conversations(),[]);
- const [activeId,setActiveId]=useState(null),[draft,setDraft]=useState("");
- const [toast,setToast]=useState(null);
- async function send(event){event.preventDefault();const active=activeId||(data.data||[])[0]?.id;if(!active)return;try{await chefApi.sendMessage(active,draft);setDraft("");await data.reload();setToast({message:"Message envoyé",type:"success"});}catch(error){setToast({message:apiError(error),type:"danger"});}}
- if(data.loading)return <Loader/>;
- if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
- const rows=data.data||[], active=rows.find(r=>r.id===activeId)||rows[0];
- return <div className="chat-shell"><aside className="chat-list card">{rows.map(r=><button key={r.id} className={`chat-row ${active?.id===r.id?"active":""}`} onClick={()=>setActiveId(r.id)}><div className="chat-row-main"><strong>{r.title}</strong><small>{r.preview}</small></div></button>)}</aside>{active?<div className="chat-panel card"><div className="chat-header"><strong>{active.title}</strong></div><div className="chat-body">{active.messages?.map(m=><div key={m.id} className={`chat-bubble ${m.me?"mine":""}`}><strong>{m.sender}</strong><p>{m.text}</p></div>)}</div><form className="chat-composer" onSubmit={send}><input className="input" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Écrire un message..."/><button className="btn btn-primary">Envoyer</button></form></div>:<EmptyState message="Aucune conversation"/>}<Toast toast={toast}/></div>;
+ return <Messages/>;
 }
 
 export function ChefNotifications(){
  const data=useFetch(()=>chefApi.notifications(),[]);
  const [toast,setToast]=useState(null);
+ useEffect(()=>subscribeRealtime(frame=>{
+  if(frame.type==="NOTIFICATION_NEW") data.reload();
+ }),[]);
  async function read(id){try{await chefApi.markNotificationRead(id);await data.reload();setToast({message:"Notification lue",type:"success"});}catch(error){setToast({message:apiError(error),type:"danger"});}}
  if(data.loading)return <Loader/>;
  if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
  const rows=data.data||[];
- return <><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Type</th><th>Libellé</th><th>Date</th><th>Action</th></tr></thead><tbody>{rows.map(n=><tr key={n.id}><td>{n.type}</td><td className="cell-main"><strong>{n.title}</strong><small>{n.message}</small></td><td>{n.date?formatDate(n.date):"—"}</td><td><button className="btn btn-ghost btn-sm" disabled={n.read} onClick={()=>read(n.id)}>{n.read?"Lue":"Marquer comme lue"}</button></td></tr>)}</tbody></table></div>{rows.length===0&&<EmptyState message="Aucune notification"/>}</div><Toast toast={toast}/></>;
+ return <><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Type</th><th>Libellé</th><th>Date</th><th>Action</th></tr></thead><tbody>{rows.map(n=><tr key={n.id}><td><span className={`badge ${n.read?"":"badge-warn"}`}>{n.type}</span></td><td className="cell-main"><strong>{n.title}</strong><small>{n.message}</small></td><td>{n.date?formatDate(n.date):"—"}</td><td><button className="btn btn-ghost btn-sm" disabled={n.read} onClick={()=>read(n.id)}>{n.read?"Lue":"Marquer comme lue"}</button></td></tr>)}</tbody></table></div>{rows.length===0&&<EmptyState message="Aucune notification"/>}</div><Toast toast={toast}/></>;
 }

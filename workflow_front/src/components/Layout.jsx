@@ -1,9 +1,10 @@
 import {useEffect,useMemo,useState} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {Icon} from "./Icon";
-import {adminApi} from "../api";
+import {adminApi,chefApi,employeeApi,messagingApi} from "../api";
 import {useFetch} from "../hooks";
 import {ago,avatarStyle,initials} from "../utils";
+import {connectRealtime,disconnectRealtime,subscribeRealtime} from "../realtime";
 
 function getSession() {
   try {
@@ -32,9 +33,13 @@ const ADMIN_NAV = [
   {title:"Organisation",items:[
     ["briefcase","Chefs","/chefs"],
     ["users","Employees","/employees"],
+    ["layers","Équipes","/equipes"],
     ["folder","Projets","/projets"]
   ]},
-  {title:"Suivi",items:[["bell","Alertes","/alertes"]]},
+  {title:"Suivi",items:[
+    ["bell","Alertes","/alertes"],
+    ["message","Messages","/messages"]
+  ]},
   {title:"Compte",items:[["settings","Paramètres","/parametres"]]}
 ];
 
@@ -152,8 +157,26 @@ export default function Layout({title,subtitle,actions,children}) {
   const adminEmployees = useFetch(()=>role==="admin"?adminApi.employees({size:100}):Promise.resolve({content:[]}),[role]);
   const adminProjects = useFetch(()=>role==="admin"?adminApi.projects({size:100}):Promise.resolve({content:[]}),[role]);
   const adminAlerts = useFetch(()=>role==="admin"?adminApi.alerts({size:100}):Promise.resolve({content:[]}),[role]);
-  const employee = null;
-  const employeeNotifications = getEmployeeNotifications(employee);
+  const roleNotifications = useFetch(
+    ()=>role==="chef"?chefApi.notifications():role==="employee"?employeeApi.notifications():Promise.resolve([]),
+    [role]
+  );
+  const unreadConversations = useFetch(()=>messagingApi.conversations().catch(()=>[]),[role,location.pathname]);
+
+  useEffect(()=>{
+    const session = getSession();
+    if (session?.token) {
+      connectRealtime(session.token);
+    }
+    const unsub = subscribeRealtime(frame => {
+      if (frame.type === "NOTIFICATION_NEW") {
+        roleNotifications.reload();
+      } else if (frame.type === "MESSAGE_NEW" || frame.type === "CONVERSATION_NEW" || frame.type === "CONVERSATION_READ") {
+        unreadConversations.reload();
+      }
+    });
+    return () => { unsub(); };
+  },[role]);
 
   useEffect(()=>{
     document.title = role === "employee" ? "Workflow Employé" : role === "chef" ? "Workflow Chef" : "Workflow Admin";
@@ -161,11 +184,14 @@ export default function Layout({title,subtitle,actions,children}) {
 
   const NAV = role === "chef" ? CHEF_NAV : role === "employee" ? EMPLOYEE_NAV : ADMIN_NAV;
 
-  const unread = role === "chef"
-    ? 0
-    : role === "employee"
-      ? 0
-      : (adminAlerts.data?.content||[]).filter(a => !a.read && !a.archived).length;
+  const unread = role === "admin"
+    ? (adminAlerts.data?.content||[]).filter(a => !a.read && !a.archived).length
+    : (roleNotifications.data||[]).filter(n => !n.read).length;
+
+  const unreadMessagesCount = useMemo(
+    () => (unreadConversations.data || []).reduce((sum, c) => sum + (c.unread || 0), 0),
+    [unreadConversations.data]
+  );
 
   const results=useMemo(()=>{
     const q=query.trim().toLowerCase();
@@ -177,9 +203,10 @@ export default function Layout({title,subtitle,actions,children}) {
       ...(adminProjects.data?.content||[]).map(p=>({name:p.name,sub:`Projet · ${p.status?.toLowerCase()||"—"}`,to:`/projets?q=${encodeURIComponent(p.name)}`,icon:"folder"}))
     ];
     return index.filter(x=>x.name.toLowerCase().includes(q)).slice(0,7);
-  },[query,role,employee?.id]);
+  },[query,role]);
 
   function logout(){
+    disconnectRealtime();
     localStorage.removeItem("workflow_admin_session");
     navigate("/login");
   }
@@ -188,6 +215,12 @@ export default function Layout({title,subtitle,actions,children}) {
     if (role === "admin") {
       await Promise.all((adminAlerts.data?.content||[]).filter(a=>!a.read).map(a=>adminApi.markAlertRead(a.id)));
       adminAlerts.reload();
+    } else if (role === "chef") {
+      await Promise.all((roleNotifications.data||[]).filter(n=>!n.read).map(n=>chefApi.markNotificationRead(n.id)));
+      roleNotifications.reload();
+    } else if (role === "employee") {
+      await Promise.all((roleNotifications.data||[]).filter(n=>!n.read).map(n=>employeeApi.markNotificationRead(n.id)));
+      roleNotifications.reload();
     }
     setNotifOpen(false);
   }
@@ -195,7 +228,10 @@ export default function Layout({title,subtitle,actions,children}) {
   const dashboardHome = role === "employee" ? "/employee" : role === "chef" ? "/chef" : "/dashboard";
   const profileRoute = role === "employee" ? "/employee/parametres" : role === "chef" ? "/chef/parametres" : "/parametres";
   const alertsRoute = role === "employee" ? "/employee/notifications" : role === "chef" ? "/chef/notifications" : "/alertes";
-  const notificationItems = role === "employee" ? [] : role === "chef" ? [] : (adminAlerts.data?.content||[]).filter(alert=>!alert.archived);
+  const messagesRoute = role === "employee" ? "/employee/messages" : role === "chef" ? "/chef/messages" : "/messages";
+  const notificationItems = role === "admin"
+    ? (adminAlerts.data?.content||[]).filter(alert=>!alert.archived)
+    : (roleNotifications.data||[]).filter(n=>!n.read);
 
   return <div className="app">
     <a className="skip-link" href="#main">Aller au contenu</a>
@@ -213,6 +249,7 @@ export default function Layout({title,subtitle,actions,children}) {
             className="nav-link" aria-current={location.pathname===to?"page":undefined}>
             <Icon name={icon} size={20}/><span>{label}</span>
             {to === alertsRoute && unread>0 && <span className="nav-badge">{unread}</span>}
+            {to === messagesRoute && unreadMessagesCount>0 && <span className="nav-badge">{unreadMessagesCount}</span>}
           </Link>)}
         </div>)}
       </nav>
@@ -251,13 +288,13 @@ export default function Layout({title,subtitle,actions,children}) {
               <div className="notif-head"><strong>Notifications</strong><button className="link" onClick={markAllRead}>Tout marquer comme lu</button></div>
               <div className="notif-list">{notificationItems.slice(0,5).map(item => {
                 const isAlert = role === "admin";
-                const title = isAlert ? item.title : item.title;
-                const meta = isAlert ? (item.dateCreation || "") : item.date;
+                const title = item.title;
+                const subtitleText = isAlert ? (item.dateCreation || "") : (item.message || item.date || "");
                 const level = String(item.level||"").toLowerCase();
                 const tone = level === "urgent" ? "danger" : level === "warning" ? "warn" : "info";
-                return <Link className="notif-item" to={alertsRoute} key={item.id}>
+                return <Link className="notif-item" to={alertsRoute} key={item.id} onClick={()=>setNotifOpen(false)}>
                   <span className={`tone-ico tone-${tone}`}><Icon name={level==="urgent"?"zap":level==="warning"?"alert":"info"} size={18}/></span>
-                  <div><p>{title}</p><small>{meta}</small></div>
+                  <div><p>{title}</p><small>{subtitleText}</small></div>
                 </Link>;
               })}</div>
               <div className="notif-foot"><Link className="link" to={alertsRoute}>{role === "employee" ? "Voir toutes les notifications" : "Voir toutes les alertes"}</Link></div>

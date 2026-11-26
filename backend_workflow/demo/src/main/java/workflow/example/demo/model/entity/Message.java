@@ -2,7 +2,9 @@ package workflow.example.demo.model.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
@@ -24,9 +26,13 @@ public class Message {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_id", nullable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Conversation conversation;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "expediteur_id", nullable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private User expediteur;
 }

@@ -26,10 +26,11 @@ export function formatDate(iso) {
 }
 
 export function statusClass(status) {
-  return status==="Terminé" ? "badge badge-ok" :
-    status==="En retard" ? "badge badge-danger" :
-    status==="En cours" ? "badge badge-info" :
-    status==="Actif" ? "badge badge-ok" : "badge";
+  if (status==="Terminé" || status==="Présent" || status==="Actif") return "badge badge-ok";
+  if (status==="En retard" || status==="Retard") return "badge badge-warn";
+  if (status==="Absent" || status==="Inactif") return "badge badge-danger";
+  if (status==="En cours" || status==="En congé" || status==="Chef d'équipe") return "badge badge-info";
+  return "badge";
 }
 
 export function riskClass(risk) {

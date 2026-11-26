@@ -19,7 +19,9 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Table(name = "users")
@@ -78,15 +80,21 @@ public class User {
     @ManyToOne
     @JoinColumn(name="equipe_id")
     @JsonIgnore
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Equipe equipe;
 
     @ManyToOne(fetch =FetchType.LAZY)
     @JoinColumn(name="entreprise_id")
     @JsonIgnore
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Entreprise entreprise;
 
     @OneToOne(mappedBy = "chefEquipe")
     @JsonIgnore
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Equipe equipeDirigee;
 
 }

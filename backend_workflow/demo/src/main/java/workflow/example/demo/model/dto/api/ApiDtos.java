@@ -105,12 +105,29 @@ public final class ApiDtos {
             String title, String description, LocalDate date, LocalTime time, int duration,
             String location, Long projectId, List<Long> participantIds) {}
 
+    public record ChatUserResponse(
+            Long id, String name, String email, Role role, String teamName, boolean online) {}
+
+    public record DirectConversationRequest(Long recipientId) {}
+
     public record ConversationResponse(
-            Long id, String title, String preview, int unread, List<String> participants,
-            List<MessageResponse> messages) {}
+            Long id, String title, String type, String preview, LocalDateTime lastActivity,
+            int unread, Long teamId, List<String> participants,
+            List<ChatUserResponse> memberDetails, List<MessageResponse> messages) {
+        public ConversationResponse(
+                Long id, String title, String preview, int unread, List<String> participants,
+                List<MessageResponse> messages) {
+            this(id, title, "EQUIPE", preview, null, unread, null, participants, List.of(), messages);
+        }
+    }
 
     public record MessageResponse(
-            Long id, String sender, boolean me, String text, LocalDateTime time) {}
+            Long id, Long conversationId, Long senderId, String sender, Role senderRole,
+            boolean me, String text, LocalDateTime time) {
+        public MessageResponse(Long id, String sender, boolean me, String text, LocalDateTime time) {
+            this(id, null, null, sender, null, me, text, time);
+        }
+    }
 
     public record MessageUpsertRequest(String text) {}
 

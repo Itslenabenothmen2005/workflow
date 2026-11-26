@@ -17,7 +17,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Table(name = "equipe")
@@ -43,23 +45,33 @@ public class Equipe {
 
     @JsonIgnore
     @OneToMany(mappedBy = "equipe", cascade = CascadeType.ALL)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private List<User> users;
 
     @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "entreprise_id", nullable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Entreprise entreprise;
 
     @OneToOne
     @JoinColumn(name = "chef_equipe_id")
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private User chefEquipe;
 
     @JsonIgnore
     @OneToMany(mappedBy = "equipe")
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private List<ProjectEquipe> affectationsProjets;
 
     @JsonIgnore
     @OneToOne(mappedBy = "equipe", cascade = CascadeType.ALL)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Conversation conversationEquipe;
 
 

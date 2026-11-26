@@ -12,9 +12,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import workflow.example.demo.model.entity.Client;
+import workflow.example.demo.model.entity.Conversation;
 import workflow.example.demo.model.entity.DemandeConge;
 import workflow.example.demo.model.entity.Entreprise;
 import workflow.example.demo.model.entity.Equipe;
+import workflow.example.demo.model.entity.Message;
 import workflow.example.demo.model.entity.NiveauRisqueProjet;
 import workflow.example.demo.model.entity.Presence;
 import workflow.example.demo.model.entity.PrioriteTache;
@@ -32,11 +34,14 @@ import workflow.example.demo.model.entity.StatutRapport;
 import workflow.example.demo.model.entity.StatutTache;
 import workflow.example.demo.model.entity.Tache;
 import workflow.example.demo.model.entity.TypeConge;
+import workflow.example.demo.model.entity.TypeConversation;
 import workflow.example.demo.model.entity.User;
 import workflow.example.demo.repository.ClientRepository;
+import workflow.example.demo.repository.ConversationRepository;
 import workflow.example.demo.repository.DemandeCongeRepository;
 import workflow.example.demo.repository.EntrepriseRepository;
 import workflow.example.demo.repository.EquipeRepository;
+import workflow.example.demo.repository.MessageRepository;
 import workflow.example.demo.repository.PresenceRepository;
 import workflow.example.demo.repository.ProjectEmployeeRepository;
 import workflow.example.demo.repository.ProjectEquipeRepository;
@@ -62,6 +67,8 @@ public class DevDataSeeder implements CommandLineRunner {
     private final RapportJournalierRepository rapportJournalierRepository;
     private final PresenceRepository presenceRepository;
     private final ReunionRepository reunionRepository;
+    private final ConversationRepository conversationRepository;
+    private final MessageRepository messageRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -77,6 +84,8 @@ public class DevDataSeeder implements CommandLineRunner {
             RapportJournalierRepository rapportJournalierRepository,
             PresenceRepository presenceRepository,
             ReunionRepository reunionRepository,
+            ConversationRepository conversationRepository,
+            MessageRepository messageRepository,
             PasswordEncoder passwordEncoder) {
         this.entrepriseRepository = entrepriseRepository;
         this.userRepository = userRepository;
@@ -90,6 +99,8 @@ public class DevDataSeeder implements CommandLineRunner {
         this.rapportJournalierRepository = rapportJournalierRepository;
         this.presenceRepository = presenceRepository;
         this.reunionRepository = reunionRepository;
+        this.conversationRepository = conversationRepository;
+        this.messageRepository = messageRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -179,12 +190,20 @@ public class DevDataSeeder implements CommandLineRunner {
         createReport(employees[1], projectThree, today.minusDays(1), StatutRapport.VALIDE,
                 List.of("Livrer le lot e-learning"), List.of());
 
-        for (int index = 0; index < employees.length; index++) {
+        for (int index = 0; index < employees.length - 1; index++) {
             Presence presence = new Presence();
             presence.setUtilisateur(employees[index]);
             presence.setDate(today);
-            presence.setHeureArrivee(index == 1 ? LocalTime.of(9, 12) : LocalTime.of(8, 55 + index));
-            presence.setStatut(index == 1 ? StatutPresence.RETARD : StatutPresence.PRESENT);
+            if (index == 1) {
+                presence.setHeureArrivee(LocalTime.of(9, 12));
+                presence.setStatut(StatutPresence.RETARD);
+            } else if (index == 3) {
+                presence.setHeureArrivee(LocalTime.of(9, 45));
+                presence.setStatut(StatutPresence.ABSENT);
+            } else {
+                presence.setHeureArrivee(LocalTime.of(8, 15 + index * 5));
+                presence.setStatut(StatutPresence.PRESENT);
+            }
             presenceRepository.save(presence);
         }
 
@@ -192,6 +211,34 @@ public class DevDataSeeder implements CommandLineRunner {
                 projectOne, chefOne, List.of(chefOne, employees[0], employees[2]));
         createMeeting("Synthèse projet", today.plusDays(2), LocalTime.of(14, 0), 60,
                 projectTwo, chefTwo, List.of(chefTwo, employees[3], employees[4]));
+
+        createTeamChat(company, alpha, List.of(chefOne, employees[0], employees[1], employees[2]),
+                chefOne, "Bonjour l'équipe Alpha, bon démarrage de sprint !");
+        createTeamChat(company, atlas, List.of(chefTwo, employees[3], employees[4]),
+                chefTwo, "Bonjour l'équipe Atlas, point à 14h aujourd'hui.");
+    }
+
+    private void createTeamChat(
+            Entreprise company,
+            Equipe team,
+            List<User> participants,
+            User author,
+            String welcomeText) {
+        Conversation conv = new Conversation();
+        conv.setType(TypeConversation.EQUIPE);
+        conv.setTitre("Équipe " + team.getNomEquipe());
+        conv.setEntreprise(company);
+        conv.setEquipe(team);
+        conv.setParticipants(participants);
+        conv.setDerniereActivite(LocalDateTime.now().minusMinutes(5));
+        conv = conversationRepository.save(conv);
+
+        Message msg = new Message();
+        msg.setConversation(conv);
+        msg.setExpediteur(author);
+        msg.setContenu(welcomeText);
+        msg.setDateEnvoi(LocalDateTime.now().minusMinutes(5));
+        messageRepository.save(msg);
     }
 
     private User createUser(

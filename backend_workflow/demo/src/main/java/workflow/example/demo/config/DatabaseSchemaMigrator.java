@@ -38,6 +38,7 @@ public class DatabaseSchemaMigrator implements CommandLineRunner {
         safeExecute("ALTER TABLE users MODIFY COLUMN role VARCHAR(50)");
         safeExecute("ALTER TABLE entreprise MODIFY COLUMN secteur_activitee VARCHAR(100)");
         safeExecute("ALTER TABLE conversation MODIFY COLUMN type_conversation VARCHAR(50)");
+        safeExecute("ALTER TABLE conversation MODIFY COLUMN type VARCHAR(50)");
         safeExecute("ALTER TABLE evenement MODIFY COLUMN type_evenement VARCHAR(50)");
         safeExecute("ALTER TABLE users MODIFY COLUMN date_naissance DATE NULL");
         safeExecute("ALTER TABLE users MODIFY COLUMN derniere_connexion DATETIME(6) NULL");

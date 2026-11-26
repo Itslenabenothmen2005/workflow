@@ -7,9 +7,11 @@ import Alerts from "./pages/Alerts";
 import Statistics from "./pages/Statistics";
 import Employees from "./pages/Employees";
 import Chiefs from "./pages/Chiefs";
+import Teams from "./pages/Teams";
 import Projects from "./pages/Projects";
 import Settings from "./pages/Settings";
 import Overview from "./pages/Overview";
+import Messages from "./pages/Messages";
 import {
   EmployeeDashboard,
   EmployeeProjects,
@@ -76,9 +78,11 @@ export default function App() {
     <Route path="/vue-globale" element={<Protected role="admin" title="Vue globale" subtitle="Synthèse de l'activité de l'entreprise"><Overview/></Protected>}/>
     <Route path="/statistiques" element={<Protected role="admin" title="Statistiques" subtitle="Indicateurs de performance et tendances"><Statistics/></Protected>}/>
     <Route path="/chefs" element={<Protected role="admin" title="Chefs d'équipe" subtitle="Gestion des comptes responsables"><Chiefs/></Protected>}/>
+    <Route path="/equipes" element={<Protected role="admin" title="Équipes" subtitle="Organisation et gestion des équipes"><Teams/></Protected>}/>
     <Route path="/employees" element={<Protected role="admin" title="Employees" subtitle="Gestion des comptes collaborateurs"><Employees/></Protected>}/>
     <Route path="/projets" element={<Protected role="admin" title="Projets" subtitle="Suivi et gestion des projets"><Projects/></Protected>}/>
     <Route path="/alertes" element={<Protected role="admin" title="Alertes" subtitle="Notifications et signalements"><Alerts/></Protected>}/>
+    <Route path="/messages" element={<Protected role="admin" title="Messages" subtitle="Messagerie instantanée avec vos équipes"><Messages/></Protected>}/>
     <Route path="/parametres" element={<Protected role="admin" title="Paramètres" subtitle="Configuration de votre espace"><Settings/></Protected>}/>
 
     <Route path="/chef" element={<Protected role="chef" title="Dashboard Chef" subtitle="Suivi opérationnel de votre équipe"><ChefDashboard/></Protected>}/>

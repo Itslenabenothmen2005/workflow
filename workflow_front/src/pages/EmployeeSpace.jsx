@@ -6,6 +6,8 @@ import {useFetch,Loader,ErrorState,EmptyState} from "../hooks";
 import {useAppSettings} from "../components/Layout";
 import {formatDate,avatarStyle,initials,statusClass} from "../utils";
 import {taskStatusLabel,taskPriorityLabel,leaveStatusLabel,reportStatusLabel,presenceStatusLabel,projectStatusLabel} from "../labels";
+import {subscribeRealtime} from "../realtime";
+import Messages from "./Messages";
 
 function Avatar({name,size=36}) { return <span className="avatar" style={{"--size":`${size}px`,...avatarStyle(name)}} aria-hidden="true">{initials(name)}</span>; }
 
@@ -95,11 +97,26 @@ export function EmployeeCalendar(){
 export function EmployeeAttendance(){
  const data=useFetch(()=>employeeApi.presences(),[]);
  const [toast,setToast]=useState(null);
- async function pointer(){try{await employeeApi.pointer();await data.reload();setToast({message:"Présence enregistrée",type:"success"});}catch(error){setToast({message:apiError(error),type:"danger"});}}
+ async function pointer(){
+  try{
+   const res=await employeeApi.pointer();
+   await data.reload();
+   const label=presenceStatusLabel(res?.status);
+   setToast({message:`Pointage enregistré (${label})`,type:res?.status==="ABSENT"?"danger":"success"});
+  }catch(error){setToast({message:apiError(error),type:"danger"});}
+ }
  if(data.loading)return <Loader/>;
  if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
  const rows=data.data||[];
- return <><div className="toolbar"><button className="btn btn-primary" onClick={pointer}>Pointer mon arrivée</button></div><div className="grid cols-3 stack-gap"><div className="card card-pad"><h3>Présent</h3><div className="kpi-value">{rows.filter(r=>r.status==="PRESENT").length}</div></div><div className="card card-pad"><h3>Retards</h3><div className="kpi-value">{rows.filter(r=>r.status==="RETARD").length}</div></div><div className="card card-pad"><h3>Absents</h3><div className="kpi-value">{rows.filter(r=>r.status==="ABSENT").length}</div></div></div><div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Date</th><th>Heure</th><th>Statut</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.date?formatDate(r.date):"—"}</td><td>{r.time||"—"}</td><td>{presenceStatusLabel(r.status)}</td></tr>)}</tbody></table></div></div><Toast toast={toast}/></>;
+ return <>
+  <div className="toolbar">
+   <button className="btn btn-primary" onClick={pointer}>Pointer mon arrivée</button>
+   <span className="badge badge-info">Horaires : Présent ≤ 08:30 · En retard 08:31–09:30 · Absent &gt; 09:30</span>
+  </div>
+  <div className="grid cols-3 stack-gap"><div className="card card-pad"><h3>Présent</h3><div className="kpi-value">{rows.filter(r=>r.status==="PRESENT").length}</div></div><div className="card card-pad"><h3>Retards</h3><div className="kpi-value">{rows.filter(r=>r.status==="RETARD").length}</div></div><div className="card card-pad"><h3>Absents</h3><div className="kpi-value">{rows.filter(r=>r.status==="ABSENT").length}</div></div></div>
+  <div className="card card-body flush"><div className="table-wrap"><table className="table responsive"><thead><tr><th>Date</th><th>Heure</th><th>Statut</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.date?formatDate(r.date):"—"}</td><td>{r.time||"—"}</td><td><span className={statusClass(presenceStatusLabel(r.status))}>{presenceStatusLabel(r.status)}</span></td></tr>)}</tbody></table></div></div>
+  <Toast toast={toast}/>
+ </>;
 }
 
 export function EmployeeLeave(){
@@ -125,19 +142,15 @@ export function EmployeeMeetings(){
 }
 
 export function EmployeeMessages(){
- const data=useFetch(()=>employeeApi.conversations(),[]);
- const [activeId,setActiveId]=useState(null),[draft,setDraft]=useState("");
- const [toast,setToast]=useState(null);
- async function send(event){event.preventDefault();const active=activeId||(data.data||[])[0]?.id;if(!active)return;try{await employeeApi.sendMessage(active,draft);setDraft("");await data.reload();setToast({message:"Message envoyé",type:"success"});}catch(error){setToast({message:apiError(error),type:"danger"});}}
- if(data.loading)return <Loader/>;
- if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;
- const conversations=data.data||[], active=conversations.find(c=>c.id===activeId)||conversations[0];
- return <div className="chat-shell"><aside className="chat-list card">{conversations.map(c=><button key={c.id} className={`chat-row ${active?.id===c.id?"active":""}`} onClick={()=>setActiveId(c.id)}><div className="chat-row-main"><strong>{c.title}</strong><small>{c.preview}</small></div></button>)}</aside>{active?<div className="chat-panel card"><div className="chat-header"><strong>{active.title}</strong></div><div className="chat-body">{active.messages?.map(m=><div key={m.id} className={`chat-bubble ${m.me?"mine":""}`}><strong>{m.sender}</strong><p>{m.text}</p></div>)}</div><form className="chat-composer" onSubmit={send}><input className="input" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Écrire un message…"/><button className="btn btn-primary">Envoyer</button></form></div>:<EmptyState message="Aucune conversation"/>}<Toast toast={toast}/></div>;
+ return <Messages/>;
 }
 
 export function EmployeeNotifications(){
  const data=useFetch(()=>employeeApi.notifications(),[]);
  const [toast,setToast]=useState(null);
+ useEffect(()=>subscribeRealtime(frame=>{
+  if(frame.type==="NOTIFICATION_NEW") data.reload();
+ }),[]);
  async function markRead(id){try{await employeeApi.markNotificationRead(id);await data.reload();setToast({message:"Notification lue",type:"success"});}catch(error){setToast({message:apiError(error),type:"danger"});}}
  if(data.loading)return <Loader/>;
  if(data.error)return <ErrorState error={data.error} reload={data.reload}/>;

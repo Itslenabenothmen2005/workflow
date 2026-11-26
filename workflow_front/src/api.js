@@ -88,3 +88,11 @@ export const employeeApi = {
   markNotificationRead: (id) => api(`/api/employee/notifications/${id}/lue`, {method:"PATCH"}),
   updateProfile: (body) => api("/api/employee/profil", {method:"PUT", body:JSON.stringify(body)})
 };
+
+export const messagingApi = {
+  conversations: () => api("/api/messages/conversations"),
+  contacts: () => api("/api/messages/contacts"),
+  openDirect: (recipientId) => api("/api/messages/conversations/direct", {method:"POST", body:JSON.stringify({recipientId})}),
+  sendMessage: (id, text) => api(`/api/messages/conversations/${id}/messages`, {method:"POST", body:JSON.stringify({text})}),
+  markRead: (id) => api(`/api/messages/conversations/${id}/read`, {method:"PATCH"})
+};
