@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
 		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -22,7 +22,7 @@
 
 	<!-- ===== VERSION DE JAVA ===== -->
 	<properties>
-		<java.version>26</java.version>
+		<java.version>17</java.version>
 	</properties>
 
 
@@ -34,9 +34,9 @@
 
 		<!-- ===== JPA / HIBERNATE ===== -->
 		<!--
-			Permet de travailler avec une base de données
+			Permet de travailler avec une base de donnÃ©es
 			en utilisant JPA et Hibernate.
-			Permet notamment de créer les Entity, Repository, etc.
+			Permet notamment de crÃ©er les Entity, Repository, etc.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -46,7 +46,7 @@
 
 		<!-- ===== SPRING SECURITY ===== -->
 		<!--
-			Permet de sécuriser l'application :
+			Permet de sÃ©curiser l'application :
 			authentification, autorisation, gestion des utilisateurs
 			et protection des endpoints.
 		-->
@@ -58,7 +58,7 @@
 
 		<!-- ===== WEB / REST API ===== -->
 		<!--
-			Permet de créer l'application Web et les API REST :
+			Permet de crÃ©er l'application Web et les API REST :
 			@RestController, @GetMapping, @PostMapping, etc.
 		-->
 		<dependency>
@@ -69,9 +69,9 @@
 
 		<!-- ===== WEBSOCKET ===== -->
 		<!--
-			Permet la communication en temps réel entre
+			Permet la communication en temps rÃ©el entre
 			le serveur et les clients.
-			Exemple : messagerie instantanée.
+			Exemple : messagerie instantanÃ©e.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -81,7 +81,7 @@
 
 		<!-- ===== DEVTOOLS ===== -->
 		<!--
-			Outils utiles pendant le développement :
+			Outils utiles pendant le dÃ©veloppement :
 			rechargement automatique de l'application, etc.
 		-->
 		<dependency>
@@ -94,8 +94,8 @@
 
 		<!-- ===== MYSQL ===== -->
 		<!--
-			Driver permettant à Spring Boot de se connecter
-			à une base de données MySQL.
+			Driver permettant Ã  Spring Boot de se connecter
+			Ã  une base de donnÃ©es MySQL.
 		-->
 		<dependency>
 			<groupId>com.mysql</groupId>
@@ -106,7 +106,7 @@
 
 		<!-- ===== LOMBOK ===== -->
 		<!--
-			Réduit le code répétitif dans les classes Java.
+			RÃ©duit le code rÃ©pÃ©titif dans les classes Java.
 			Exemple : @Getter, @Setter, @NoArgsConstructor,
 			@AllArgsConstructor, @Data, etc.
 		-->
@@ -123,8 +123,8 @@
 
 		<!-- ===== TESTS JPA ===== -->
 		<!--
-			Permet de tester les fonctionnalités liées
-			à JPA et à la base de données.
+			Permet de tester les fonctionnalitÃ©s liÃ©es
+			Ã  JPA et Ã  la base de donnÃ©es.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -135,8 +135,8 @@
 
 		<!-- ===== TESTS SECURITY ===== -->
 		<!--
-			Permet de tester la sécurité de l'application :
-			authentification, autorisation, endpoints sécurisés, etc.
+			Permet de tester la sÃ©curitÃ© de l'application :
+			authentification, autorisation, endpoints sÃ©curisÃ©s, etc.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -158,7 +158,7 @@
 
 		<!-- ===== TESTS WEBSOCKET ===== -->
 		<!--
-			Permet de tester les fonctionnalités WebSocket.
+			Permet de tester les fonctionnalitÃ©s WebSocket.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -173,8 +173,8 @@
 
 		<!-- ===== JWT API ===== -->
 		<!--
-			Fournit les classes et interfaces nécessaires
-			pour créer et manipuler des tokens JWT.
+			Fournit les classes et interfaces nÃ©cessaires
+			pour crÃ©er et manipuler des tokens JWT.
 		-->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
@@ -185,8 +185,8 @@
 
 		<!-- ===== JWT IMPLEMENTATION ===== -->
 		<!--
-			Fournit l'implémentation réelle des fonctionnalités JWT.
-			Utilisée au moment de l'exécution.
+			Fournit l'implÃ©mentation rÃ©elle des fonctionnalitÃ©s JWT.
+			UtilisÃ©e au moment de l'exÃ©cution.
 		-->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
@@ -198,8 +198,8 @@
 
 		<!-- ===== JWT + JACKSON ===== -->
 		<!--
-			Permet à JWT d'utiliser Jackson pour
-			la sérialisation et la désérialisation JSON.
+			Permet Ã  JWT d'utiliser Jackson pour
+			la sÃ©rialisation et la dÃ©sÃ©rialisation JSON.
 		-->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
@@ -211,7 +211,7 @@
 
 		<!-- ===== VALIDATION ===== -->
 		<!--
-			Permet de valider les données reçues dans les DTOs.
+			Permet de valider les donnÃ©es reÃ§ues dans les DTOs.
 			Exemples :
 			@NotNull, @NotBlank, @Email, @Size, etc.
 		-->

@@ -7,100 +7,120 @@ import java.time.LocalTime;
 import java.util.List;
 
 import workflow.example.demo.model.dto.api.ApiDtos.*;
-import workflow.example.demo.service.WorkspaceApiService;
+import workflow.example.demo.service.AlertService;
+import workflow.example.demo.service.DashboardService;
+import workflow.example.demo.service.ProjectService;
+import workflow.example.demo.service.ReportService;
+import workflow.example.demo.service.TaskService;
+import workflow.example.demo.service.TeamService;
+import workflow.example.demo.service.UserManagementService;
 
 @RestController
 @RequestMapping("/api/employee")
 public class EmployeeApiController {
 
-    private final WorkspaceApiService workspace;
+    private final DashboardService dashboardService;
+    private final ProjectService projectService;
+    private final TaskService taskService;
+    private final TeamService teamService;
+    private final ReportService reportService;
+    private final AlertService alertService;
+    private final UserManagementService userManagementService;
 
-    public EmployeeApiController(WorkspaceApiService workspace) {
-        this.workspace = workspace;
+    public EmployeeApiController(DashboardService dashboardService, ProjectService projectService, TaskService taskService,
+                                 TeamService teamService, ReportService reportService, AlertService alertService,
+                                 UserManagementService userManagementService) {
+        this.dashboardService = dashboardService;
+        this.projectService = projectService;
+        this.taskService = taskService;
+        this.teamService = teamService;
+        this.reportService = reportService;
+        this.alertService = alertService;
+        this.userManagementService = userManagementService;
     }
 
     @GetMapping("/dashboard")
     public EmployeeDashboardResponse dashboard() {
-        return workspace.employeeDashboard();
+        return dashboardService.employeeDashboard();
     }
 
     @GetMapping("/projets")
     public List<ProjectResponse> projects() {
-        return workspace.employeeProjects();
+        return projectService.employeeProjects();
     }
 
     @GetMapping("/projets/{id}")
     public ProjectResponse project(@PathVariable Long id) {
-        return workspace.employeeProject(id);
+        return projectService.employeeProject(id);
     }
 
     @GetMapping("/taches")
     public List<TaskResponse> tasks() {
-        return workspace.employeeTasks();
+        return taskService.employeeTasks();
     }
 
     @PatchMapping("/taches/{id}/statut")
     public TaskResponse updateTask(@PathVariable Long id, @RequestParam workflow.example.demo.model.entity.StatutTache status) {
-        return workspace.employeeUpdateTaskStatus(id, status);
+        return taskService.employeeUpdateTaskStatus(id, status);
     }
 
     @GetMapping("/conges")
     public List<LeaveResponse> leaves() {
-        return workspace.employeeLeaves();
+        return teamService.employeeLeaves();
     }
 
     @GetMapping("/rapports")
     public List<ReportResponse> reports() {
-        return workspace.employeeReports();
+        return reportService.employeeReports();
     }
 
     @GetMapping("/reunions")
     public List<MeetingResponse> meetings() {
-        return workspace.employeeMeetings();
+        return teamService.employeeMeetings();
     }
 
     @PostMapping("/conges")
     public LeaveResponse submitLeave(@Valid @RequestBody LeaveUpsertRequest request) {
-        return workspace.submitLeave(request);
+        return teamService.submitLeave(request);
     }
 
     @PostMapping("/rapports")
     public ReportResponse submitReport(@Valid @RequestBody ReportUpsertRequest request) {
-        return workspace.submitReport(request);
+        return reportService.submitReport(request);
     }
 
     @GetMapping("/presences")
     public List<PresenceResponse> presences() {
-        return workspace.ownPresences();
+        return teamService.ownPresences();
     }
 
     @PostMapping("/presences/pointer")
     public PresenceResponse pointer(@RequestParam(required = false) LocalTime heure) {
-        return workspace.pointer(heure == null ? LocalTime.now() : heure);
+        return teamService.pointer(heure == null ? LocalTime.now() : heure);
     }
 
     @GetMapping("/notifications")
     public List<NotificationResponse> notifications() {
-        return workspace.ownNotifications();
+        return alertService.ownNotifications();
     }
 
     @PatchMapping("/notifications/{id}/lue")
     public void markNotificationRead(@PathVariable Long id) {
-        workspace.markNotificationRead(id);
+        alertService.markNotificationRead(id);
     }
 
     @GetMapping("/conversations")
     public List<ConversationResponse> conversations() {
-        return workspace.employeeConversations();
+        return alertService.employeeConversations();
     }
 
     @PostMapping("/conversations/{id}/messages")
     public MessageResponse sendMessage(@PathVariable Long id, @Valid @RequestBody MessageUpsertRequest request) {
-        return workspace.sendEmployeeMessage(id, request);
+        return alertService.sendEmployeeMessage(id, request);
     }
 
     @PutMapping("/profil")
     public ProfileUpsertRequest updateProfile(@Valid @RequestBody ProfileUpsertRequest request) {
-        return workspace.updateProfile(request);
+        return userManagementService.updateProfile(request);
     }
 }
